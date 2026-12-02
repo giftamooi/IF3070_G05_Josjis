@@ -3,13 +3,24 @@
 import numpy as np
 import pandas as pd
 
+def mutual_information(x, y, n_bins=10, max_disctrete=30):
+    if x.nunique() > max_disctrete:
+        x = pd.qcut(x, q=n_bins, duplicates="drop")
+    p_xy = pd.crosstab(x, y, normalize="all").to_numpy()
+    p_x = p_xy.sum(axis=1, keepdims=True)
+    p_y = p_xy.sum(axis=0, keepdims=True)
+    mask = p_xy > 0
+    return (p_xy[mask] * np.log(p_xy[mask] / (p_x @ p_y)[mask])).sum()
+
 class PhishingPreprocessor:
-    def __init__(self, target_col="target", id_col="id"):
+    def __init__(self, target_col="target", id_col="id", n_features=None, n_components=None):
         self.target_col = target_col
         self.id_col = id_col
         self.sentinel_cols = ["usia_domain", "durasi_registrasi_domain", "lalu_lintas_web", "peringkat_halaman"]
         self.flag_cols = ["usia_domain"]
         self.is_fitted = False
+        self.n_features = n_features
+        self.n_components = n_components
 
     def _clean(self, df):
         new = df.drop(columns=[self.id_col, self.target_col], errors="ignore").copy()
@@ -55,6 +66,29 @@ class PhishingPreprocessor:
                 self.redundant_cols.append(weaker)
 
         self.feature_cols = [c for c in logged.columns if c not in self.redundant_cols]
+        self.mi_scores = pd.Series({c: mutual_information(logged[c], y) for c in self.feature_cols})
+        self.mi_scores = self.mi_scores.sort_values(ascending=False)
+        
+        if self.n_features is not None:
+            self.feature_cols = self.mi_scores.index[:self.n_features].tolist()
+
+        self.components = None
+        if self.n_components is not None:
+            N = self._scale(logged)[self.feature_cols].to_numpy(dtype=float)
+            self.pca_mean = N.mean(axis = 0)
+            _, M, Vt = np.linalg.svd(N - self.pca_mean, full_matrices = False)
+
+            self.explained_variance_ratio = M ** 2 / (M ** 2).sum()
+
+            if isinstance(self.n_components, float):
+                cumulative = np.cumsum(self.explained_variance_ratio)
+                l = int(np.searchsorted(cumulative, self.n_components) + 1)
+
+            else:
+                l = int(self.n_components)
+
+            self.components = Vt[:l]
+        
         self.is_fitted = True
         return self
 
@@ -64,7 +98,7 @@ class PhishingPreprocessor:
 
     def _log(self, new):
         newer = new.copy()
-        newer[self.log_cols] = np.log1p(newer[self.log_cols])
+        newer[self.log_cols] = np.log1p(newer[self.log_cols].clip(lower=0))
         return newer
 
     def _scale(self, new):
@@ -77,8 +111,10 @@ class PhishingPreprocessor:
         data = self._impute(data)
         data = self._log(data)
         data = self._scale(data)
-        data = data[self.feature_cols]
-        return data.to_numpy(dtype=float)
+        data = data[self.feature_cols].to_numpy(dtype=float)
+        if self.components is not None:
+            data = (data - self.pca_mean) @ self.components.T
+        return data
 
     def transform_tree(self, df):
         if not self.is_fitted:
@@ -90,4 +126,6 @@ class PhishingPreprocessor:
         return data
 
     def get_feature_names(self):
+        if self.components is not None:
+            return [f"PC{i+1}" for i in range(len(self.components))]
         return list(self.feature_cols)
