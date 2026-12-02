@@ -31,7 +31,6 @@ class LogisticRegressionScratch:
         self.w = None
         self.b = 0.0
         self.loss_history = []
-        self.param_history = []
 
     # method _reg_settings
     # mengubah nama penalty menjadi lamda, l1_ratio yang dipakai rumus elastic net
@@ -147,10 +146,9 @@ class LogisticRegressionScratch:
     # return all params
     def get_params(self):
         return {
-            "penalty": self.penalty, "lam": self.lam, "l1_ratio": self.l1_ratio,
-            "learning_rate": self.learning_rate, "n_epochs": self.n_epochs,
-            "batch_size": self.batch_size, "l1_method": self.l1_method,
-            "tol": self.tol, "seed": self.seed,
+            "penalty": self.penalty, "lamda": self.lamda, "l1_ratio": self.l1_ratio,
+            "epochs": self.epochs, "learning_rate": self.learning_rate,
+            "batch_size": self.batch_size, "seed": self.seed,
         }
 
     # method save
@@ -170,8 +168,3 @@ class LogisticRegressionScratch:
         model.w = data["w"]
         model.b = float(data["b"][0])
         return model
-
-if __name__ == "__main__":
-    m = LogisticRegressionScratch(penalty="l1", lamda=0.1)
-    print(m._reg_settings())                                       
-    print(m._sigmoid(np.array([-1000.0, -2.0, 0.0, 2.0, 1000.0])))  
