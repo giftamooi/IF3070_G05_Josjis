@@ -1,4 +1,5 @@
 #logistic regression
+import json
 import numpy as np
 from typing import Optional
 
@@ -83,6 +84,92 @@ class LogisticRegressionScratch:
         if np.isnan(X).any():
             raise ValueError("X mengandung NaN, lakukan imputasi di preprocessing dulu")
         return X
+
+    # method fit
+    # data training
+    def fit(self, X, y):
+        X = self._check_X(X)
+        y = np.asarray(y, dtype=float).ravel()
+        n, d = X.shape
+
+        # inisialisasi bobot = 0 for all weights
+        self.w = np.zeros(d)
+        self.b = 0.0
+        self.loss_history = []
+
+        lam, r = self._reg_settings()
+        lr = self.learning_rate
+        batch = n if self.batch_size is None else int(self.batch_size)
+        rng = np.random.default_rng(self.seed)
+
+        self._record(X, y)
+        for epoch in range(self.epochs):
+            if batch < n:
+                idx = rng.permutation(n)
+            else:
+                idx = np.arange(n)
+
+            for start in range(0, n, batch):
+                bi = idx[start:start + batch]
+                Xb, yb = X[bi], y[bi]
+                m = len(bi)
+
+                p = self._sigmoid(Xb @ self.w + self.b)
+                error = p - yb
+
+                grad_w = Xb.T @ error / m + lam * (1 - r) * self.w
+                grad_b = error.sum() / m
+
+                self.w = self.w - lr * grad_w
+                self.b = self.b - lr * grad_b
+
+                if lam > 0 and r > 0:
+                    thr = lr * lam * r
+                    self.w = np.sign(self.w) * np.maximum(np.abs(self.w) - thr, 0.0)
+
+            self._record(X, y)
+        return self
+
+    # method predict_proba
+    # menghitung probabilitas [P(y=0), P(y=1)] untuk setiap website
+    def predict_proba(self, X):
+        if self.w is None:
+            raise RuntimeError("Panggil fit() dulu sebelum predict")
+        X = self._check_X(X)
+        p1 = self._sigmoid(X @ self.w + self.b)
+        return np.column_stack([1 - p1, p1])
+
+    # method predict
+    # mengubah probabilitas menjadi binary dari threshold
+    def predict(self, X, threshold=0.5):
+        return (self.predict_proba(X)[:, 1] >= threshold).astype(int)
+
+    # return all params
+    def get_params(self):
+        return {
+            "penalty": self.penalty, "lam": self.lam, "l1_ratio": self.l1_ratio,
+            "learning_rate": self.learning_rate, "n_epochs": self.n_epochs,
+            "batch_size": self.batch_size, "l1_method": self.l1_method,
+            "tol": self.tol, "seed": self.seed,
+        }
+
+    # method save
+    # menyimpan bobot + hyperparameter ke file .npz
+    def save(self, path):
+        if self.w is None:
+            raise RuntimeError("Panggil fit() dulu sebelum save")
+        np.savez(path, w=self.w, b=np.array([self.b]),
+                 params=np.array(json.dumps(self.get_params())))
+
+    # method load
+    # membuat model baru dari file .npz hasil save()
+    @classmethod
+    def load(cls, path):
+        data = np.load(path, allow_pickle=False)
+        model = cls(**json.loads(str(data["params"])))
+        model.w = data["w"]
+        model.b = float(data["b"][0])
+        return model
 
 if __name__ == "__main__":
     m = LogisticRegressionScratch(penalty="l1", lamda=0.1)
