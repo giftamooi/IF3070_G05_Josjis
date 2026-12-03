@@ -31,4 +31,26 @@ class NaiveBayesScratch:
         self.var_ = self.var_ + self.var_smoothing * X.var(axis=0).max()
         return self
 
+    def _joint_log_likelihood(self, X):
+        X = np.asarray(X, dtype=float)
+
+        skor = []
+        for i in range(len(self.classes_)):
+            log_prior = np.log(self.prior_[i])
+            log_lik = (-0.5 * np.log(2 * np.pi * self.var_[i]) - (X - self.mean_[i]) ** 2 / (2 * self.var_[i]))
+            skor.append(log_prior + log_lik.sum(axis=1))
+
+        return np.array(skor).T
+
+    def predict_proba(self, X):
+        skor = self._joint_log_likelihood(X)
+        skor = skor - skor.max(axis=1, keepdims=True)
+        skor_biasa = np.exp(skor)
+
+        return skor_biasa / skor_biasa.sum(axis=1, keepdims=True)
+
+    def predict (self, X):
+        proba = self.predict_proba(X)
+        return self.classes_[np.argmax(proba, axis=1)]
+
         
