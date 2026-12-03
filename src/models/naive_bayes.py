@@ -29,6 +29,7 @@ class NaiveBayesScratch:
         self.var_ = np.array(var)
         self.prior_ = np.array(prior)
 
+        # var_smoothing biar tidak bagi nol: https://scikit-learn.org/stable/modules/generated/sklearn.naive_bayes.GaussianNB
         self.var_ = self.var_ + self.var_smoothing * X.var(axis=0).max()
         return self
 
@@ -38,6 +39,7 @@ class NaiveBayesScratch:
         skor = []
         for i in range(len(self.classes_)):
             log_prior = np.log(self.prior_[i])
+            #log Gaussian untuk menghindari underflow https://scikit-learn.org/stable/modules/naive_bayes
             log_lik = (-0.5 * np.log(2 * np.pi * self.var_[i]) - (X - self.mean_[i]) ** 2 / (2 * self.var_[i]))
             skor.append(log_prior + log_lik.sum(axis=1))
 
@@ -45,6 +47,7 @@ class NaiveBayesScratch:
 
     def predict_proba(self, X):
         skor = self._joint_log_likelihood(X)
+        #log-sum-exp untuk menghindari overflow https://www.youtube.com/watch?v=IO2FW7I92cQ
         skor = skor - skor.max(axis=1, keepdims=True)
         skor_biasa = np.exp(skor)
 
@@ -57,6 +60,7 @@ class NaiveBayesScratch:
     def get_params(self):
         return {"var_smoothing": self.var_smoothing}
 
+    #simpan .npz + JSON https://numpy.org/doc/stable/reference/generated/numpy.savez
     def save(self, path):
         if self.mean_ is None:
             raise RuntimeError("Panggil fit() terlebih dahulu sebelum save")
@@ -71,6 +75,7 @@ class NaiveBayesScratch:
         )
 
     @classmethod
+    #load .npz https://numpy.org/doc/stable/reference/generated/numpy.load
     def load(cls, path):
         with np.load(path, allow_pickle=False) as data:
             model = cls(**json.loads(str(data["params"])))
