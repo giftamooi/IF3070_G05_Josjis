@@ -68,7 +68,7 @@ class DecisionTree(BaseModel):
         X = self.ensure_df(X)
         self.feature_names = list(X.columns)                                        # nyimpen daftar nama kolom fitur untuk dipake lagi di tahap predic
         self.classes, y_idx = np.unique(np.asarray(y), return_inverse=True)         # ngambil label unik di y ke self.classes, sekaligus ngubah y jadi indeks angka
-        self.is_categorical = [isinstance(X[c].dtype, pd.CategoricalDtype) or X[c].dtype == object for c in self.feature_names]     # kalau tipe data di kolom bertipe category/string, kolom ditandai True. Kalau angka (numerik) false
+        self.is_categorical = [not pd.api.types.is_numeric_dtype(X[c].dtype) for c in self.feature_names]   # fix data kategorikal
         self.categorical_mapping = {}                                               # untuk kolom kategorikal, kode ngambil nilai unik trs diurutkan (nilai kosong didrop)
         for j, c in enumerate(self.feature_names):
             if self.is_categorical[j]:
