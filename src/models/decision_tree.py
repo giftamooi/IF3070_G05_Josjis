@@ -210,3 +210,7 @@ class DecisionTree(BaseModel):
 
     # def VisualizeTree(X):
     #     print("hello world")
+
+    # referensi
+    # https://www.kaggle.com/code/egazakharenko/decision-tree-cart-from-scratch-full-tutorial
+    # https://github.com/egaoharu-kensei/ML-algorithms-from-scratch.-Course-for-beginners/blob/main/Notebooks%20%5Beng%5D/ML-algorithms%20from%20scratch/07%29%20Decision%20Tree%20%28CART%29.ipynb
