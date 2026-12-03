@@ -1,6 +1,7 @@
 # sumber gaussian naive bayes : https://scikit-learn.org/stable/modules/naive_bayes
 
 import numpy as np
+import json
 
 class NaiveBayesScratch:
     def __init__(self, var_smoothing=1e-9):
@@ -53,4 +54,30 @@ class NaiveBayesScratch:
         proba = self.predict_proba(X)
         return self.classes_[np.argmax(proba, axis=1)]
 
-        
+    def get_params(self):
+        return {"var_smoothing": self.var_smoothing}
+
+    def save(self, path):
+        if self.mean_ is None:
+            raise RuntimeError("Panggil fit() terlebih dahulu sebelum save")
+
+        np.savez(
+            path,
+            classes=self.classes_,
+            mean=self.mean_,
+            var=self.var_,
+            prior=self.prior_,
+            params=np.array(json.dumps(self.get_params()))
+        )
+
+    @classmethod
+    def load(cls, path):
+        with np.load(path, allow_pickle=False) as data:
+            model = cls(**json.loads(str(data["params"])))
+
+            model.classes_ = data["classes"]
+            model.mean_ = data["mean"]
+            model.var_ = data["var"]
+            model.prior_ = data["prior"]
+
+        return model
