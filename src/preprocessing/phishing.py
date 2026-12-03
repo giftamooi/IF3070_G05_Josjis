@@ -129,3 +129,7 @@ class PhishingPreprocessor:
         if self.components is not None:
             return [f"PC{i+1}" for i in range(len(self.components))]
         return list(self.feature_cols)
+
+# referensi yang digunakan
+# mutual information = https://en.wikipedia.org/wiki/Mutual_information
+# pca = https://en.wikipedia.org/wiki/Principal_component_analysis
