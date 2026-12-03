@@ -86,7 +86,7 @@ class DecisionTree(BaseModel):
         proba = np.zeros((Xa.shape[0], len(self.classes)))      # bikin matriks kosong berisi angka 0. barisnya sejumlah sampel data yg ingin diprediksi, kolomnya sejumlah kelas target
         for i in range(Xa.shape[0]):                            
             counts = self.traverse(Xa[i]).counts                # ngarahin baris data turun dari akar pohon ngelewatin cabang sehingg berhenti di leaf
-            proba[i] = (counts/counts.sum)                        # ibarat kl di contoh soal tu [1, 7] / 8 (1 peluang kelas ya, 7 peluang kelas tidak). ngasilin [0.125, 0.875]
+            proba[i] = counts/counts.sum()                        # ibarat kl di contoh soal tu [1, 7] / 8 (1 peluang kelas ya, 7 peluang kelas tidak). ngasilin [0.125, 0.875]
         return proba
 
     # ngasilin tebakan kelas akhir dari data input X
